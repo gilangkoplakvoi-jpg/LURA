@@ -1,0 +1,3 @@
+flask>=3.0
+ytmusicapi>=1.9
+requests>=2.31
