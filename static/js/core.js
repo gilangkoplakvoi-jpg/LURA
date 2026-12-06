@@ -1,5 +1,6 @@
 /* LURA - inti: helper, data pengguna (favorit & playlist), modal */
 const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic = (n, c='') => `<svg class="i ${c}"><use href="#i-${n}"/></svg>`;
 async function api(p){const r=await fetch('/api/'+p);const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
@@ -7,7 +8,7 @@ async function apiPost(p,b){const r=await fetch('/api/'+p,{method:'POST',headers
 const thumbOf = o => {const t=o&&(o.thumbnails||o.thumbnail);return Array.isArray(t)&&t.length?t[t.length-1].url:''};
 const artistOf = o => Array.isArray(o.artists)?o.artists.map(a=>a&&a.name).filter(Boolean).join(', '):(typeof o.artist==='string'?o.artist:(o.author&&o.author.name||o.author||''));
 const fmt = s => {s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const tr = (o,fb) => ({videoId:o.videoId,title:o.title,artist:artistOf(o)||o.byline||'',thumb:thumbOf(o)||fb||'',dur:o.duration||o.length||''});
+const tr = (o,fb) => ({videoId:o.videoId,title:o.title,artist:artistOf(o)||o.byline||'',thumb:thumbOf(o)||fb||'',dur:o.duration||o.length||'',vtype:o.videoType||''});
 const store = (k,v) => {try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const load_ = (k,d) => {try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 let toastT;
@@ -16,21 +17,22 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');cl
 /* ---------- data pengguna: favorit & playlist (localStorage) ---------- */
 let favs = load_('lura_fav', load_('fav', []));
 let pls  = load_('lura_pl', []);
-const savePl = () => store('lura_pl', pls);
+function userChanged(){if(window.onUserChanged)window.onUserChanged()}
+const savePl = () => {store('lura_pl', pls);userChanged()};
 const isFav = id => favs.some(t=>t.videoId===id);
 function toggleFav(t){
   if(!t)return;
   favs = isFav(t.videoId)?favs.filter(x=>x.videoId!==t.videoId):[t,...favs];
-  store('lura_fav',favs);paintFav();
+  store('lura_fav',favs);userChanged();paintFav();
   if(isFav(t.videoId))popHeart(t.videoId);
 }
 function popHeart(id){
   const sel=[...document.querySelectorAll('.ib.fav')].filter(b=>b.dataset.v===id);
-  if(queue[qi]&&queue[qi].videoId===id)sel.push($('#npFav'));
+  if(queue[qi]&&queue[qi].videoId===id)sel.push($('#npFav'),$('#fFav'));
   sel.forEach(b=>{b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')});
 }
 function paintFav(){
-  const t=queue[qi];$('#npFav').classList.toggle('on',!!t&&isFav(t.videoId));
+  const t=queue[qi];$$('#npFav,#fFav').forEach(b=>b.classList.toggle('on',!!t&&isFav(t.videoId)));
   document.querySelectorAll('.ib.fav').forEach(b=>b.classList.toggle('on',isFav(b.dataset.v)));
 }
 function newPl(name,tracks=[]){

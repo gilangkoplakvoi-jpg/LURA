@@ -1,9 +1,18 @@
 /* Inisialisasi aplikasi LURA */
+/* indeks riwayat: tombol Kembali tahu apakah masih ada halaman LURA sebelumnya */
+let navIdx=(history.state&&typeof history.state.idx==='number')?history.state.idx:0;
+history.replaceState({...(history.state||{}),idx:navIdx},'');
+addEventListener('hashchange',()=>{
+  const s=history.state;
+  if(s&&typeof s.idx==='number')navIdx=s.idx;
+  else{navIdx++;history.replaceState({...(s||{}),idx:navIdx},'')}
+});
 addEventListener('hashchange',route);
 setShuffle(false);
 setRepeat(0);
 $('#vol').style.setProperty('--p','80%');
 paintSrc();
+paintNext();
 
 /* Efek riak (ripple) saat tombol ditekan */
 document.addEventListener('pointerdown',e=>{

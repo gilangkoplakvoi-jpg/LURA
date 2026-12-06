@@ -36,6 +36,7 @@ function rows(list,ctx=null){
 function paintRows(){const c=queue[qi];document.querySelectorAll('.row[data-v]').forEach(r=>r.classList.toggle('cur',!!c&&r.dataset.v===c.videoId))}
 const main=$('#main');
 main.onclick=e=>{
+  if(e.target.closest('[data-back]'))return goBack();
   const ib=e.target.closest('.ib[data-act]');
   if(ib){
     e.stopPropagation();const i=+ib.dataset.i,t=viewTracks[i];
@@ -74,8 +75,10 @@ main.onclick=e=>{
 
 function setNav(n){document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.id==='n-'+n))}
 const skeleton=(n=6)=>`<div class="sk-grid">${'<div class="sk"></div>'.repeat(n)}</div>`;
-const loading=()=>{main.innerHTML=skeleton(8)};
-const fail=e=>{main.innerHTML=`<p class="msg">Gagal memuat: ${esc(e.message||e)}</p>`};
+const backBtn=()=>`<button class="back" data-back type="button" aria-label="Kembali">${ic('back')}<span>Kembali</span></button>`;
+function goBack(){if(typeof navIdx!=='undefined'&&navIdx>0)history.back();else location.hash='#/home'}
+const loading=()=>{main.innerHTML=backBtn()+skeleton(8)};
+const fail=e=>{main.innerHTML=backBtn()+`<p class="msg">Gagal memuat: ${esc(e.message||e)}</p>`};
 function shelves(sections){
   return sections.map(s=>{const cs=(s.contents||[]).map(card).join('');return cs?`<h2>${esc(s.title)}</h2><div class="shelf">${cs}</div>`:''}).join('');
 }
@@ -141,6 +144,7 @@ function viewLibrary(){
   main.innerHTML=`<div class="head"><h2>Playlist saya</h2><div class="hbtn"><button class="btn alt sm" id="impSp">${ic('import')}Impor Spotify</button><button class="btn sm" id="newPl">${ic('plus')}Playlist baru</button></div></div>
     <div class="grid"><div class="card" data-k="favview"><div class="img" style="background:linear-gradient(135deg,var(--accent),#ff6fa8);color:#fff">${ic('heart')}</div><b>Favorit</b><small>${favs.length} lagu</small></div>${pls.map(ownCard).join('')}</div>
     ${pls.length?'':'<p class="msg">Belum ada playlist buatan Anda. Buat baru, impor dari Spotify, atau simpan playlist/album dari hasil pencarian dan rekomendasi.</p>'}
+    ${typeof accNote==='function'?accNote():''}
     <div id="recs" style="margin-top:30px"></div>`;
   loadRecs($('#recs'));
 }
@@ -151,10 +155,10 @@ function hero(o,sub,cls='',extra=''){
 const saveBtn=`<button class="btn alt" data-act2="save">${ic('bookmark')}Simpan ke LURA</button>`;
 function viewMyPl(id){
   const p=pls.find(x=>x.id===id);
-  if(!p){main.innerHTML='<p class="msg">Playlist tidak ditemukan.</p>';viewTracks=[];return}
+  if(!p){main.innerHTML=backBtn()+'<p class="msg">Playlist tidak ditemukan.</p>';viewTracks=[];return}
   setNav('lib');cardTracks=[];curPl=id;viewTitle=p.name;viewTracks=p.tracks;
   const extra=`<button class="btn alt" data-act2="rename">${ic('edit')}Ubah nama</button><button class="btn alt" data-act2="del">${ic('trash')}Hapus</button>`;
-  main.innerHTML=hero({title:p.name,thumbnails:p.tracks[0]&&p.tracks[0].thumb?[{url:p.tracks[0].thumb}]:[]},`<small>Playlist · ${p.tracks.length} lagu</small>`,'',extra)
+  main.innerHTML=backBtn()+hero({title:p.name,thumbnails:p.tracks[0]&&p.tracks[0].thumb?[{url:p.tracks[0].thumb}]:[]},`<small>Playlist · ${p.tracks.length} lagu</small>`,'',extra)
     +(p.tracks.length?rows(p.tracks,{pl:id}):'<p class="msg">Playlist masih kosong. Tekan ikon + pada lagu mana pun untuk menambahkannya ke sini.</p>');
   paintFav();paintRows();
 }
@@ -163,7 +167,7 @@ async function viewAlbum(id){
   try{
     const a=await api('album/'+id);const fb=thumbOf(a);
     const list=(a.tracks||[]).map(t=>tr(t,fb));viewTitle=a.title;
-    main.innerHTML=hero(a,`<small>${esc(artistOf(a))} · ${esc(a.year||'')} · ${esc(a.trackCount||list.length)} lagu</small>`,'',saveBtn)+rows(list);
+    main.innerHTML=backBtn()+hero(a,`<small>${esc(artistOf(a))} · ${esc(a.year||'')} · ${esc(a.trackCount||list.length)} lagu</small>`,'',saveBtn)+rows(list);
     warm(list[0]&&list[0].videoId);
     paintFav();paintRows();
   }catch(e){fail(e)}
@@ -173,7 +177,7 @@ async function viewPlaylist(id){
   try{
     const p=await api('playlist/'+id);
     const list=(p.tracks||[]).map(t=>tr(t));viewTitle=p.title;
-    main.innerHTML=hero(p,`<small>${esc(artistOf(p)||'')} · ${list.length} lagu</small>`,'',saveBtn)+rows(list);
+    main.innerHTML=backBtn()+hero(p,`<small>${esc(artistOf(p)||'')} · ${list.length} lagu</small>`,'',saveBtn)+rows(list);
     warm(list[0]&&list[0].videoId);
     paintFav();paintRows();
   }catch(e){fail(e)}
@@ -185,7 +189,7 @@ async function viewArtist(id){
     const songs=((a.songs||{}).results||[]).map(t=>tr(t));
     const shelf=(k,title)=>{const rs=((a[k]||{}).results||[]);return rs.length?`<h2>${title}</h2><div class="shelf">${rs.map(card).join('')}</div>`:''};
     viewTitle=a.name;
-    main.innerHTML=hero({title:a.name,thumbnails:a.thumbnails},`<small>${esc(a.subscribers?a.subscribers+' pelanggan':'')}</small>`,'artist')
+    main.innerHTML=backBtn()+hero({title:a.name,thumbnails:a.thumbnails},`<small>${esc(a.subscribers?a.subscribers+' pelanggan':'')}</small>`,'artist')
       +(a.description?`<p class="desc">${esc(a.description.slice(0,400))}${a.description.length>400?'…':''}</p>`:'')
       +(songs.length?`<h2>Lagu populer</h2>${rows(songs)}`:'')
       +shelf('albums','Album')+shelf('singles','Single & EP')+shelf('related','Artis serupa');
@@ -206,5 +210,6 @@ function route(){
   if(view==='mypl')return viewMyPl(a);
   if(view==='library')return viewLibrary();
   if(view==='fav')return viewFav();
+  if(view==='account')return viewAccount();
   viewHome();
 }
